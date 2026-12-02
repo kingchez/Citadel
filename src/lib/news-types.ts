@@ -7,7 +7,8 @@ export type EventStatus =
   | "reviewed"
   | "paused"
   | "ready"
-  | "scheduled";
+  | "scheduled"
+  | "posted";
 
 export type PostFormat = "video" | "static";
 
@@ -104,6 +105,7 @@ export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   paused: "Paused",
   ready: "Ready",
   scheduled: "Scheduled",
+  posted: "Posted",
 };
 
 export const EVENT_STATUS_COLORS: Record<EventStatus, "purple" | "cyan" | "green" | "amber" | "red"> = {
@@ -116,6 +118,7 @@ export const EVENT_STATUS_COLORS: Record<EventStatus, "purple" | "cyan" | "green
   paused: "red",
   ready: "cyan",
   scheduled: "purple",
+  posted: "green",
 };
 
 // ---------------------------------------------------------------------------
