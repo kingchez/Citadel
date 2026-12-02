@@ -11,6 +11,7 @@ import {
   Sparkles,
   Eye,
   CheckCircle2,
+  CheckCheck,
   Send,
   Globe,
   Clock,
@@ -28,6 +29,7 @@ const statusIcons: Record<ArticleStatus, React.ElementType> = {
   publishing: Send,
   published: Globe,
   scheduled: Clock,
+  posted: CheckCheck,
   archived: Archive,
 };
 
