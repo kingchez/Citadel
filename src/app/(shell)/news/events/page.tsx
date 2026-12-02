@@ -39,6 +39,7 @@ const TABS = [
   { key: "final_review", label: "Final Reviews" },
   { key: "reviewed", label: "Reviewed" },
   { key: "scheduled", label: "Scheduled" },
+  { key: "posted", label: "Posted" },
   { key: "paused", label: "Paused" },
 ];
 
@@ -50,6 +51,8 @@ function matchesView(event: NewsEvent, view: string): boolean {
       return event.status === "reviewed";
     case "scheduled":
       return event.status === "scheduled";
+    case "posted":
+      return event.status === "posted";
     case "paused":
       return event.status === "paused";
     default:
@@ -290,6 +293,7 @@ function EventsContent() {
       final_review: events.filter((e) => matchesView(e, "final_review")).length,
       reviewed: events.filter((e) => matchesView(e, "reviewed")).length,
       scheduled: events.filter((e) => matchesView(e, "scheduled")).length,
+      posted: events.filter((e) => matchesView(e, "posted")).length,
       paused: events.filter((e) => matchesView(e, "paused")).length,
     }),
     [events]
