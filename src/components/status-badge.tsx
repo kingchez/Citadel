@@ -16,6 +16,7 @@ import {
   MessageSquareWarning,
   RotateCw,
   CheckCircle2,
+  CheckCheck,
   Truck,
   AlertOctagon,
 } from "lucide-react";
@@ -52,6 +53,8 @@ const statusIcons: Partial<Record<VideoStatus, React.ElementType>> = {
   retrying: RotateCw,
   done: CheckCircle2,
   shipped: Truck,
+  scheduled: Clock,
+  posted: CheckCheck,
   chatterbox_delivery_stuck: AlertOctagon,
   whisperx_delivery_stuck: AlertOctagon,
   render_delivery_stuck: AlertOctagon,
