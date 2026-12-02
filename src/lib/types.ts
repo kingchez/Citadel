@@ -21,6 +21,8 @@ export type VideoStatus =
   | "retrying"
   | "done"
   | "shipped"
+  | "scheduled"
+  | "posted"
   | "chatterbox_delivery_stuck"
   | "whisperx_delivery_stuck"
   | "render_delivery_stuck"
@@ -178,7 +180,7 @@ export const ERROR_STATUSES: VideoStatus[] = [
 ];
 
 /** Statuses that mean "finished," for the Done tab and dashboard stat. */
-export const DONE_STATUSES: VideoStatus[] = ["done", "shipped"];
+export const DONE_STATUSES: VideoStatus[] = ["done", "shipped", "scheduled", "posted"];
 
 export const STATUS_LABELS: Record<VideoStatus, string> = {
   planning: "Planning",
@@ -203,6 +205,8 @@ export const STATUS_LABELS: Record<VideoStatus, string> = {
   retrying: "Retrying",
   done: "Done",
   shipped: "Shipped",
+  scheduled: "Scheduled",
+  posted: "Posted",
   chatterbox_delivery_stuck: "Chatterbox Delivery Stuck",
   whisperx_delivery_stuck: "WhisperX Delivery Stuck",
   render_delivery_stuck: "Render Delivery Stuck",
@@ -235,6 +239,8 @@ export const STATUS_COLORS: Record<VideoStatus, StatusColor> = {
   retrying: "amber",
   done: "green",
   shipped: "green",
+  scheduled: "purple",
+  posted: "green",
   chatterbox_delivery_stuck: "red",
   whisperx_delivery_stuck: "red",
   render_delivery_stuck: "red",
