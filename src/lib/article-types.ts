@@ -9,6 +9,7 @@ export type ArticleStatus =
   | "publishing"
   | "published"
   | "scheduled"
+  | "posted"
   | "archived";
 
 export interface ArticleProduct {
@@ -128,6 +129,7 @@ export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
   publishing: "Publishing",
   published: "Published",
   scheduled: "Scheduled",
+  posted: "Posted",
   archived: "Archived",
 };
 
@@ -144,5 +146,6 @@ export const ARTICLE_STATUS_COLORS: Record<ArticleStatus, ArticleStatusColor> = 
   publishing: "cyan",
   published: "green",
   scheduled: "purple",
+  posted: "green",
   archived: "gray",
 };
