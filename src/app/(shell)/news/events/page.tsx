@@ -168,7 +168,7 @@ function EventsContent() {
   const { readyBatches, maxStaticCount } = useMemo(() => {
     const counts = new Map<string, number>();
     for (const e of events) {
-      if (e.batch_id && e.status === "scheduled" && e.post_format === "static") {
+      if (e.batch_id && ["article_ready", "final_review", "reviewed", "scheduled"].includes(e.status) && e.post_format === "static") {
         counts.set(e.batch_id, (counts.get(e.batch_id) || 0) + 1);
       }
     }
@@ -335,7 +335,7 @@ function EventsContent() {
             onClick={handleButtonClick}
             title={
               !readyBatchId
-                ? `Requires 8 scheduled static events in the same batch (${maxStaticCount}/8 ready)`
+                ? `Requires 8 static events at Article Ready (or later) in the same batch (${maxStaticCount}/8 ready)`
                 : isVideoReady
                 ? "Click to preview the generated News Highlight Reel"
                 : `Generate 9-slide News Highlight Reel for batch ${readyBatchId}`
