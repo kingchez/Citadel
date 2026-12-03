@@ -5,6 +5,13 @@ const HIGHLIGHT_WEBHOOK_URL =
   process.env.N8N_NEWS_HIGHLIGHT_WEBHOOK_URL ||
   "https://n8n.viralnotely.com/webhook/news-highlight-video";
 
+const ELIGIBLE_HIGHLIGHT_STATUSES = [
+  "article_ready",
+  "final_review",
+  "reviewed",
+  "scheduled",
+] as const;
+
 /** Triggers or approves the on-demand News Highlight Reel for a batch_id.
  * On trigger/redo:
  * 1. Registers any previous Drive video in media_to_delete for future cleanup.
@@ -40,7 +47,7 @@ export async function POST(req: NextRequest) {
       .from("events")
       .select("id", { count: "exact", head: true })
       .eq("batch_id", batchId)
-      .eq("status", "scheduled")
+      .in("status", [...ELIGIBLE_HIGHLIGHT_STATUSES])
       .eq("post_format", "static");
 
     if (error) {
@@ -49,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     if ((count ?? 0) < 8) {
       return NextResponse.json(
-        { error: `Batch ${batchId} has ${count ?? 0}/8 scheduled static events` },
+        { error: `Batch ${batchId} has ${count ?? 0}/8 static events at Article Ready or later` },
         { status: 400 }
       );
     }
@@ -75,7 +82,7 @@ export async function POST(req: NextRequest) {
       .from("events")
       .update({ batch_highlight_done: false })
       .eq("batch_id", batchId)
-      .eq("status", "scheduled")
+      .in("status", [...ELIGIBLE_HIGHLIGHT_STATUSES])
       .eq("post_format", "static");
 
     if (resetErr) {
