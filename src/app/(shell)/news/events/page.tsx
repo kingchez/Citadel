@@ -77,7 +77,7 @@ function EventRow({ event }: { event: NewsEvent }) {
           <h3 className="text-sm font-semibold text-[var(--text)] line-clamp-2 sm:truncate">
             {event.social_headline || event.event_title || `Event #${event.id}`}
           </h3>
-          {event.video_id && (
+          {(event.post_format === "video" || event.video_id) && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-green-soft)] text-[var(--color-green)] border border-[var(--color-green)]/30 flex-shrink-0">
               <Video className="w-3 h-3" />
               Video
