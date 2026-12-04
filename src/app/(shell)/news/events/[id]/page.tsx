@@ -31,8 +31,10 @@ interface EventDetailProps {
 
 function formatBadgeText(event: NewsEvent): string {
   if (event.post_format !== "video") return "Static post";
-  if (event.voiceover) return "Video post · voice-over";
-  return event.render_mode === "render" ? "Video post · Render short" : "Video post · Canva short";
+  const modeLabel = event.render_mode === "render" ? "Render" : "Canva";
+  return event.voiceover
+    ? `Video post · ${modeLabel} · voice-over`
+    : `Video post · ${modeLabel} short`;
 }
 
 const CHANNELS = [
@@ -184,7 +186,7 @@ export default function EventDetailPage({ params }: EventDetailProps) {
           channel: convertChannel,
           video_type: convertType,
           voiceover: convertVoiceover,
-          render_mode: convertVoiceover ? "render" : convertRenderMode,
+          render_mode: convertRenderMode,
         }),
       });
       const data = await res.json();
@@ -655,27 +657,25 @@ export default function EventDetailPage({ params }: EventDetailProps) {
                 </button>
               </div>
             </div>
-            {!convertVoiceover && (
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Render with</label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setConvertRenderMode("canva")}
-                    className={`tab flex-1 ${convertRenderMode === "canva" ? "tab-active" : ""}`}
-                  >
-                    Canva template
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConvertRenderMode("render")}
-                    className={`tab flex-1 ${convertRenderMode === "render" ? "tab-active" : ""}`}
-                  >
-                    Render server
-                  </button>
-                </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Render with</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConvertRenderMode("canva")}
+                  className={`tab flex-1 ${convertRenderMode === "canva" ? "tab-active" : ""}`}
+                >
+                  Canva template
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConvertRenderMode("render")}
+                  className={`tab flex-1 ${convertRenderMode === "render" ? "tab-active" : ""}`}
+                >
+                  Render server
+                </button>
               </div>
-            )}
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowConvert(false)} className="btn-secondary py-2 px-4 text-sm">
                 Cancel
