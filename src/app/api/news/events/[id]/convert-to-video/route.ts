@@ -2,14 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 /**
- * Turns a reviewed news event into a video, flagged priority. Every "get
- * next target" query in the main pipeline's dispatch lanes orders
- * priority videos first, so this jumps ahead of whatever's currently
- * queued (not yet dispatched) - it does not interrupt a job already in
- * flight, since only one job can ever hold the VPS lock regardless.
- *
- * Voiceless Canva videos jump straight to `planning` with `render_mode: 'canva'`,
- * while voiced or render server videos run through the main pipeline.
+ * Turns a reviewed news event into a video.
+ * - Canva videos (`render_mode === "canva"`, whether voiced or voiceless) stay
+ *   exclusively on `public.events` (`post_format: "video"`, `video_id: null`)
+ *   and are never inserted into `public.videos`.
+ * - Render server videos (`render_mode === "render"`) are inserted into
+ *   `public.videos` with `priority: true` and linked via `events.video_id`.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -24,13 +22,40 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (fetchError) {
       return NextResponse.json({ error: fetchError.message }, { status: fetchError.code === "PGRST116" ? 404 : 500 });
     }
+
+    const voiceover = typeof body?.voiceover === "boolean" ? body.voiceover : (event.voiceover ?? true);
+    const renderMode: "canva" | "render" =
+      body?.render_mode === "render" || body?.render_mode === "canva"
+        ? body.render_mode
+        : event.render_mode === "render"
+        ? "render"
+        : "canva";
+
+    if (renderMode === "canva") {
+      const { data: updatedEvent, error: updateError } = await supabase
+        .from("events")
+        .update({
+          post_format: "video",
+          voiceover,
+          render_mode: "canva",
+          video_id: null,
+        })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (updateError) {
+        return NextResponse.json({ error: updateError.message }, { status: 500 });
+      }
+
+      return NextResponse.json({ event: updatedEvent, mode: "canva" });
+    }
+
     if (event.video_id) {
       return NextResponse.json({ error: "This event has already been turned into a video." }, { status: 409 });
     }
 
     const title = event.social_headline || event.article?.title || event.event_title || `News event #${event.id}`;
-    const voiceover = typeof body?.voiceover === "boolean" ? body.voiceover : (event.voiceover ?? true);
-    const renderMode = body?.render_mode || event.render_mode || (voiceover ? "render" : "canva");
 
     const { data: video, error: insertError } = await supabase
       .from("videos")
@@ -41,7 +66,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         video_type: videoType,
         priority: true,
         voiceover,
-        render_mode: renderMode,
+        render_mode: "render",
         selected_media: event.selected_media || null,
         source_event_id: event.id,
         notes: {
@@ -54,7 +79,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           thumbnails: event.selected_thumbnails ?? null,
           selected_media: event.selected_media ?? null,
           voiceover,
-          render_mode: renderMode,
+          render_mode: "render",
           golden_window_hours: event.golden_window_hours,
         },
       })
@@ -65,12 +90,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: insertError.message }, { status: 500 });
     }
 
-    const { error: linkError } = await supabase.from("events").update({ video_id: video.id }).eq("id", id);
+    const { error: linkError } = await supabase
+      .from("events")
+      .update({
+        post_format: "video",
+        voiceover,
+        render_mode: "render",
+        video_id: video.id,
+      })
+      .eq("id", id);
+
     if (linkError) {
       return NextResponse.json({ error: linkError.message }, { status: 500 });
     }
 
-    return NextResponse.json({ video });
+    return NextResponse.json({ video, mode: "render" });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Unknown error" },
