@@ -118,7 +118,7 @@ function initialDraft(trend: TrendReview): Draft {
     thumbs,
     format: trend.post_format || null,
     voiceover: !!trend.voiceover,
-    render_mode: (trend.render_mode as "canva" | "render") || (trend.voiceover ? "render" : "canva"),
+    render_mode: (trend.render_mode as "canva" | "render") || "canva",
     media,
     extra,
   };
@@ -516,7 +516,7 @@ export default function TrendReviewPage() {
         }
         body.selected_media = media;
         body.voiceover = draft.voiceover;
-        body.render_mode = draft.voiceover ? "render" : draft.render_mode;
+        body.render_mode = draft.render_mode;
       }
     }
 
@@ -858,32 +858,30 @@ export default function TrendReviewPage() {
             </div>
           </div>
 
-          {!draft.voiceover && (
-            <div className="card p-4 sm:p-5 space-y-3">
-              <h3 className="text-sm font-semibold text-[var(--text)]">Render with</h3>
-              <div className="grid grid-cols-2 gap-3">
-                {(
-                  [
-                    { value: "canva" as const, label: "Canva template", hint: "Scene templates & text captions" },
-                    { value: "render" as const, label: "Render server", hint: "Remotion video assembly" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => update((d) => ({ ...d, render_mode: opt.value }))}
-                    className={`rounded-xl border-2 p-3 text-left transition-colors ${
-                      draft.render_mode === opt.value
-                        ? "border-[var(--color-purple)] bg-[var(--color-purple-soft)]"
-                        : "border-[var(--border)] hover:border-[var(--border-strong)]"
-                    }`}
-                  >
-                    <span className="block text-sm font-semibold text-[var(--text)]">{opt.label}</span>
-                    <span className="block text-xs text-[var(--text-faint)]">{opt.hint}</span>
-                  </button>
-                ))}
-              </div>
+          <div className="card p-4 sm:p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-[var(--text)]">Render with</h3>
+            <div className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  { value: "canva" as const, label: "Canva template", hint: "Scene templates & text captions" },
+                  { value: "render" as const, label: "Render server", hint: "Remotion video assembly" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => update((d) => ({ ...d, render_mode: opt.value }))}
+                  className={`rounded-xl border-2 p-3 text-left transition-colors ${
+                    draft.render_mode === opt.value
+                      ? "border-[var(--color-purple)] bg-[var(--color-purple-soft)]"
+                      : "border-[var(--border)] hover:border-[var(--border-strong)]"
+                  }`}
+                >
+                  <span className="block text-sm font-semibold text-[var(--text)]">{opt.label}</span>
+                  <span className="block text-xs text-[var(--text-faint)]">{opt.hint}</span>
+                </button>
+              ))}
             </div>
-          )}
+          </div>
 
           <div className="card p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
