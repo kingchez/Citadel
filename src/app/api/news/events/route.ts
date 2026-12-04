@@ -4,7 +4,8 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 /** Every reviewable event (excluding skeleton "pending" events still waiting
  * in Trend Review), most time-sensitive first (soonest-expiring
  * golden_window_hours), then most relevant. Also returns news_highlight_reels
- * status records so the All Events page can show Ready / Processing states. */
+ * status records so the All Events page can show Ready / Processing states.
+ * Any batch whose items are all "posted" is hidden so only active batches appear. */
 export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
@@ -26,9 +27,24 @@ export async function GET() {
       return NextResponse.json({ error: eventsRes.error.message }, { status: 500 });
     }
 
+    const allEvents = eventsRes.data || [];
+    const activeBatches = new Set<string>();
+    for (const ev of allEvents) {
+      if (ev.batch_id && ev.status !== "posted") {
+        activeBatches.add(ev.batch_id);
+      }
+    }
+
+    const visibleEvents = allEvents.filter(
+      (ev) => !ev.batch_id || activeBatches.has(ev.batch_id)
+    );
+    const visibleReels = (reelsRes.data || []).filter((r) =>
+      activeBatches.has(r.batch_id)
+    );
+
     return NextResponse.json({
-      events: eventsRes.data,
-      highlightReels: reelsRes.data || [],
+      events: visibleEvents,
+      highlightReels: visibleReels,
     });
   } catch (err) {
     return NextResponse.json(
