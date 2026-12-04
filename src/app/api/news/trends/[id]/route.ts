@@ -171,7 +171,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         return NextResponse.json({ error: "Add at least one clip or image to a video post." }, { status: 400 });
       }
       const voiceover = (update.voiceover ?? current.voiceover) as boolean;
-      const renderMode = (update.render_mode ?? current.render_mode ?? (voiceover ? "render" : "canva")) as string;
+      const renderMode = (update.render_mode ?? current.render_mode ?? "canva") as string;
       if (format === "video" && !voiceover && media.some((m) => !m.description || !m.description.trim())) {
         return NextResponse.json(
           { error: "Describe what each image or clip shows, so the captions can match it." },
@@ -184,7 +184,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         update.voiceover = false;
         update.render_mode = null;
       } else {
-        update.render_mode = voiceover ? "render" : renderMode;
+        update.render_mode = renderMode;
       }
       // "processed" releases the trend to the n8n Signal Analysis & Article Generation lane ("Get processed Trend")
       update.status = "processed";
@@ -195,7 +195,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       eventUpdate.selected_thumbnails = thumbnails;
       eventUpdate.selected_media = format === "static" ? [] : media;
       eventUpdate.voiceover = format === "static" ? false : voiceover;
-      eventUpdate.render_mode = format === "static" ? null : (voiceover ? "render" : renderMode);
+      eventUpdate.render_mode = format === "static" ? null : renderMode;
     } else if ("status" in body) {
       return NextResponse.json({ error: "status must be 'approved' or 'rejected'." }, { status: 400 });
     }
