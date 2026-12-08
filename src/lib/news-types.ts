@@ -108,17 +108,17 @@ export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   posted: "Posted",
 };
 
-export const EVENT_STATUS_COLORS: Record<EventStatus, "purple" | "cyan" | "green" | "amber" | "red"> = {
+export const EVENT_STATUS_COLORS: Record<EventStatus, import("./types").StatusColor> = {
   pending: "purple",
   unprocessed: "cyan",
-  article_ready: "cyan",
+  article_ready: "teal",
   processing: "amber",
-  final_review: "amber",
-  reviewed: "green",
+  final_review: "yellow",
+  reviewed: "emerald",
   paused: "red",
-  ready: "cyan",
-  scheduled: "purple",
-  posted: "green",
+  ready: "blue",
+  scheduled: "plum",
+  posted: "sage",
 };
 
 // ---------------------------------------------------------------------------
@@ -268,18 +268,18 @@ export const NEWS_SHORT_STATUS_LABELS: Record<NewsShortStatus, string> = {
   error: "Failed",
 };
 
-export const NEWS_SHORT_STATUS_COLORS: Record<NewsShortStatus, "purple" | "cyan" | "green" | "amber" | "red"> = {
-  queued: "purple",
-  planning: "amber",
-  plan_ready: "cyan",
-  approved: "purple",
-  downloading: "amber",
-  cutting: "amber",
+export const NEWS_SHORT_STATUS_COLORS: Record<NewsShortStatus, import("./types").StatusColor> = {
+  queued: "slate",
+  planning: "purple",
+  plan_ready: "indigo",
+  approved: "blue",
+  downloading: "cyan",
+  cutting: "teal",
   assembling: "amber",
-  media_ready: "cyan",
-  designing: "amber",
-  stitching: "amber",
-  done: "green",
+  media_ready: "mint",
+  designing: "violet",
+  stitching: "orange",
+  done: "emerald",
   error: "red",
 };
 
