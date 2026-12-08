@@ -41,6 +41,29 @@
 
   --color-purple-soft-accent: #ded1fa;
   --color-purple-soft-glow: #7c3aed;
+  --color-violet: #8b5cf6; --color-violet-soft: #f0ebfe; --color-violet-glow: #8b5cf6;
+  --color-indigo: #4f46e5; --color-indigo-soft: #e8e7fc; --color-indigo-glow: #6366f1;
+  --color-blue: #2563eb; --color-blue-soft: #e3edfd; --color-blue-glow: #3b82f6;
+  --color-sky: #0284c7; --color-sky-soft: #e0f2fe; --color-sky-glow: #0ea5e9;
+  --color-azure: #0369a1; --color-azure-soft: #dff1fb; --color-azure-glow: #38bdf8;
+  --color-teal: #0d9488; --color-teal-soft: #dff7f4; --color-teal-glow: #14b8a6;
+  --color-emerald: #059669; --color-emerald-soft: #dff7ee; --color-emerald-glow: #10b981;
+  --color-mint: #047857; --color-mint-soft: #dcf5ec; --color-mint-glow: #34d399;
+  --color-lime: #65a30d; --color-lime-soft: #edf7db; --color-lime-glow: #84cc16;
+  --color-sage: #4d7c0f; --color-sage-soft: #ebf5dc; --color-sage-glow: #a3e635;
+  --color-yellow: #ca8a04; --color-yellow-soft: #fef6d8; --color-yellow-glow: #eab308;
+  --color-ochre: #a16207; --color-ochre-soft: #fbf2d9; --color-ochre-glow: #facc15;
+  --color-orange: #ea580c; --color-orange-soft: #feeadd; --color-orange-glow: #f97316;
+  --color-bronze: #b45309; --color-bronze-soft: #fcebdb; --color-bronze-glow: #f59e0b;
+  --color-rust: #9a3412; --color-rust-soft: #fbe7df; --color-rust-glow: #fb923c;
+  --color-crimson: #be123c; --color-crimson-soft: #fce3ea; --color-crimson-glow: #f43f5e;
+  --color-rose: #db2777; --color-rose-soft: #fce5f0; --color-rose-glow: #ec4899;
+  --color-pink: #c026d3; --color-pink-soft: #fae4fc; --color-pink-glow: #e879f9;
+  --color-fuchsia: #a21caf; --color-fuchsia-soft: #f7e1fa; --color-fuchsia-glow: #d946ef;
+  --color-plum: #9333ea; --color-plum-soft: #f3e5fd; --color-plum-glow: #a855f7;
+  --color-berry: #9d174d; --color-berry-soft: #fae2ec; --color-berry-glow: #f472b6;
+  --color-periwinkle: #4338ca; --color-periwinkle-soft: #e6e5fb; --color-periwinkle-glow: #818cf8;
+  --color-slate: #475569; --color-slate-soft: #eaedf1; --color-slate-glow: #94a3b8;
 }
 
 .dark {
@@ -76,6 +99,29 @@
 
   --color-purple-soft-accent: #3d2472;
   --color-purple-soft-glow: #5b3ab8;
+  --color-violet: #a78bfa; --color-violet-soft: #221640; --color-violet-glow: #8b5cf6;
+  --color-indigo: #818cf8; --color-indigo-soft: #18193d; --color-indigo-glow: #6366f1;
+  --color-blue: #60a5fa; --color-blue-soft: #10203e; --color-blue-glow: #3b82f6;
+  --color-sky: #38bdf8; --color-sky-soft: #092438; --color-sky-glow: #0ea5e9;
+  --color-azure: #7dd3fc; --color-azure-soft: #0a2033; --color-azure-glow: #38bdf8;
+  --color-teal: #2dd4bf; --color-teal-soft: #072826; --color-teal-glow: #14b8a6;
+  --color-emerald: #34d399; --color-emerald-soft: #07261c; --color-emerald-glow: #10b981;
+  --color-mint: #6ee7b7; --color-mint-soft: #062118; --color-mint-glow: #34d399;
+  --color-lime: #a3e635; --color-lime-soft: #192607; --color-lime-glow: #84cc16;
+  --color-sage: #bef264; --color-sage-soft: #172309; --color-sage-glow: #a3e635;
+  --color-yellow: #facc15; --color-yellow-soft: #2b2306; --color-yellow-glow: #eab308;
+  --color-ochre: #fde047; --color-ochre-soft: #261e06; --color-ochre-glow: #facc15;
+  --color-orange: #fb923c; --color-orange-soft: #2f1707; --color-orange-glow: #f97316;
+  --color-bronze: #fdba74; --color-bronze-soft: #2b1808; --color-bronze-glow: #f59e0b;
+  --color-rust: #f97316; --color-rust-soft: #2b1108; --color-rust-glow: #fb923c;
+  --color-crimson: #fb7185; --color-crimson-soft: #2f0d18; --color-crimson-glow: #f43f5e;
+  --color-rose: #f472b6; --color-rose-soft: #2d0e20; --color-rose-glow: #ec4899;
+  --color-pink: #e879f9; --color-pink-soft: #2a0f30; --color-pink-glow: #e879f9;
+  --color-fuchsia: #d946ef; --color-fuchsia-soft: #260c2e; --color-fuchsia-glow: #d946ef;
+  --color-plum: #c084fc; --color-plum-soft: #231138; --color-plum-glow: #a855f7;
+  --color-berry: #f9a8d4; --color-berry-soft: #2b0c1c; --color-berry-glow: #f472b6;
+  --color-periwinkle: #a5b4fc; --color-periwinkle-soft: #16163a; --color-periwinkle-glow: #818cf8;
+  --color-slate: #94a3b8; --color-slate-soft: #1b202b; --color-slate-glow: #94a3b8;
 }
 
 @theme inline {
@@ -296,6 +342,29 @@ input[type="checkbox"].custom-checkbox:focus-visible {
 .badge-amber { background: var(--color-amber-soft); color: var(--color-amber); }
 .badge-red { background: var(--color-red-soft); color: var(--color-red); }
 .badge-gray { background: var(--border); color: var(--text-muted); }
+.badge-violet { background: var(--color-violet-soft); color: var(--color-violet); }
+.badge-indigo { background: var(--color-indigo-soft); color: var(--color-indigo); }
+.badge-blue { background: var(--color-blue-soft); color: var(--color-blue); }
+.badge-sky { background: var(--color-sky-soft); color: var(--color-sky); }
+.badge-azure { background: var(--color-azure-soft); color: var(--color-azure); }
+.badge-teal { background: var(--color-teal-soft); color: var(--color-teal); }
+.badge-emerald { background: var(--color-emerald-soft); color: var(--color-emerald); }
+.badge-mint { background: var(--color-mint-soft); color: var(--color-mint); }
+.badge-lime { background: var(--color-lime-soft); color: var(--color-lime); }
+.badge-sage { background: var(--color-sage-soft); color: var(--color-sage); }
+.badge-yellow { background: var(--color-yellow-soft); color: var(--color-yellow); }
+.badge-ochre { background: var(--color-ochre-soft); color: var(--color-ochre); }
+.badge-orange { background: var(--color-orange-soft); color: var(--color-orange); }
+.badge-bronze { background: var(--color-bronze-soft); color: var(--color-bronze); }
+.badge-rust { background: var(--color-rust-soft); color: var(--color-rust); }
+.badge-crimson { background: var(--color-crimson-soft); color: var(--color-crimson); }
+.badge-rose { background: var(--color-rose-soft); color: var(--color-rose); }
+.badge-pink { background: var(--color-pink-soft); color: var(--color-pink); }
+.badge-fuchsia { background: var(--color-fuchsia-soft); color: var(--color-fuchsia); }
+.badge-plum { background: var(--color-plum-soft); color: var(--color-plum); }
+.badge-berry { background: var(--color-berry-soft); color: var(--color-berry); }
+.badge-periwinkle { background: var(--color-periwinkle-soft); color: var(--color-periwinkle); }
+.badge-slate { background: var(--color-slate-soft); color: var(--color-slate); }
 
 .sparkline { width: 100%; height: 32px; margin-top: 0.5rem; }
 
