@@ -213,36 +213,65 @@ export const STATUS_LABELS: Record<VideoStatus, string> = {
   autobrowse_delivery_stuck: "Media Delivery Stuck",
 };
 
-/** purple | cyan | green | amber | red - matches Citadel's five status colors. */
-export type StatusColor = "purple" | "cyan" | "green" | "amber" | "red";
+/** Distinct status colors across all Citadel pipelines (no two statuses in a pipeline share a color). */
+export type StatusColor =
+  | "purple"
+  | "violet"
+  | "indigo"
+  | "blue"
+  | "sky"
+  | "azure"
+  | "cyan"
+  | "teal"
+  | "emerald"
+  | "green"
+  | "mint"
+  | "lime"
+  | "sage"
+  | "yellow"
+  | "ochre"
+  | "amber"
+  | "orange"
+  | "bronze"
+  | "rust"
+  | "red"
+  | "crimson"
+  | "rose"
+  | "pink"
+  | "fuchsia"
+  | "plum"
+  | "berry"
+  | "periwinkle"
+  | "slate"
+  | "gray";
 
 export const STATUS_COLORS: Record<VideoStatus, StatusColor> = {
   planning: "purple",
-  script_written: "purple",
+  script_written: "indigo",
   waiting_voiceover: "cyan",
   partial_voiceover: "amber",
   voiceover_error: "red",
-  voiceover_done: "green",
-  waiting_voice_timing: "cyan",
-  partial_voice_timing: "amber",
-  voice_timing_error: "red",
-  voice_timing_done: "cyan",
-  scenes_planned: "purple",
-  awaiting_media: "cyan",
-  media_review: "amber",
-  media_ready: "green",
-  final_scene_planned: "purple",
-  rendering: "amber",
-  render_error: "red",
-  production_review: "amber",
-  revision_requested: "red",
-  retrying: "amber",
-  done: "green",
+  voiceover_done: "teal",
+  waiting_voice_timing: "sky",
+  partial_voice_timing: "orange",
+  voice_timing_error: "crimson",
+  voice_timing_done: "blue",
+  scenes_planned: "violet",
+  awaiting_media: "azure",
+  media_review: "yellow",
+  media_ready: "mint",
+  final_scene_planned: "periwinkle",
+  rendering: "ochre",
+  render_error: "rose",
+  production_review: "lime",
+  revision_requested: "pink",
+  retrying: "bronze",
+  done: "emerald",
   shipped: "green",
-  scheduled: "purple",
-  posted: "green",
-  chatterbox_delivery_stuck: "red",
-  whisperx_delivery_stuck: "red",
-  render_delivery_stuck: "red",
-  autobrowse_delivery_stuck: "red",
+  scheduled: "plum",
+  posted: "sage",
+  chatterbox_delivery_stuck: "fuchsia",
+  whisperx_delivery_stuck: "berry",
+  render_delivery_stuck: "rust",
+  autobrowse_delivery_stuck: "slate",
 };
