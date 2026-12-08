@@ -68,20 +68,20 @@ export const REPURPOSE_STATUS_LABELS: Record<RepurposeStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const REPURPOSE_STATUS_COLORS: Record<RepurposeStatus, "purple" | "cyan" | "green" | "amber" | "red"> = {
+export const REPURPOSE_STATUS_COLORS: Record<RepurposeStatus, import("./types").StatusColor> = {
   waiting_merge: "amber",
   pending_download: "purple",
   downloading: "cyan",
   download_error: "red",
-  pending_split: "purple",
-  splitting: "cyan",
-  split_error: "red",
-  split_done: "green",
-  waiting_voice_timing: "cyan",
-  voice_timing_error: "red",
-  voice_timing_done: "green",
+  pending_split: "indigo",
+  splitting: "teal",
+  split_error: "rose",
+  split_done: "mint",
+  waiting_voice_timing: "sky",
+  voice_timing_error: "crimson",
+  voice_timing_done: "blue",
   handed_off: "green",
-  cancelled: "amber",
+  cancelled: "slate",
 };
 
 export const REPURPOSE_ERROR_STATUSES: RepurposeStatus[] = ["download_error", "split_error", "voice_timing_error"];
