@@ -34,6 +34,9 @@ import { startOfDay, addDays, occurrencesInRange } from "@/lib/schedule-occurren
 import { PushToggle } from "@/components/push-toggle";
 import { StatusBadge } from "@/components/status-badge";
 import type { VideoStatus } from "@/lib/types";
+import { ARTICLE_STATUS_LABELS, ARTICLE_STATUS_COLORS } from "@/lib/article-types";
+import { EVENT_STATUS_LABELS, EVENT_STATUS_COLORS } from "@/lib/news-types";
+import { markNotificationRead } from "@/lib/notif-read";
 
 /* ───────────── helpers ───────────── */
 
@@ -107,24 +110,21 @@ const SERVICES = [
 ] as const;
 
 const NEWS_STATUS_LABEL: Record<string, { label: string; badge: string }> = {
-  pending: { label: "Pending", badge: "badge-purple" },
-  unprocessed: { label: "Unprocessed", badge: "badge-cyan" },
-  needs_review: { label: "Needs Review", badge: "badge-amber" },
-  processing: { label: "Processing", badge: "badge-amber" },
-  paused: { label: "Paused", badge: "badge-red" },
-  ready: { label: "Ready", badge: "badge-cyan" },
-  scheduled: { label: "Scheduled", badge: "badge-purple" },
+  ...Object.fromEntries(
+    Object.entries(EVENT_STATUS_LABELS).map(([k, label]) => [
+      k,
+      { label, badge: `badge-${EVENT_STATUS_COLORS[k as keyof typeof EVENT_STATUS_COLORS]}` },
+    ])
+  ),
+  needs_review: { label: "Needs Review", badge: "badge-orange" },
 };
 
-const ARTICLE_STATUS_LABEL: Record<string, { label: string; badge: string }> = {
-  review_ready: { label: "Ready for Review", badge: "badge-amber" },
-  revision_requested: { label: "Revision Requested", badge: "badge-red" },
-  researching: { label: "Drafting", badge: "badge-cyan" },
-  planning: { label: "Planning", badge: "badge-purple" },
-  approved: { label: "Approved", badge: "badge-green" },
-  publishing: { label: "Publishing", badge: "badge-cyan" },
-  published: { label: "Published", badge: "badge-green" },
-};
+const ARTICLE_STATUS_LABEL: Record<string, { label: string; badge: string }> = Object.fromEntries(
+  Object.entries(ARTICLE_STATUS_LABELS).map(([k, label]) => [
+    k,
+    { label, badge: `badge-${ARTICLE_STATUS_COLORS[k as keyof typeof ARTICLE_STATUS_COLORS]}` },
+  ])
+);
 
 /* ───────────── small pieces ───────────── */
 
@@ -319,7 +319,10 @@ export default function Dashboard() {
     }
   };
 
-  const resolveAlert = (a: WorkspaceAlert) => act(a.id, () => fetch(`/api/workspace/notifications/${a.id}/resolve`, { method: "POST" }));
+  const resolveAlert = async (a: WorkspaceAlert) => {
+    await act(a.id, () => fetch(`/api/workspace/notifications/${a.id}/resolve`, { method: "POST" }));
+    markNotificationRead(`ws:${a.id}`);
+  };
   const markDone = (s: ScheduleItem) => act(s.id, () => fetch(`/api/schedule/${s.id}/ack`, { method: "POST" }));
   const deleteItem = (s: ScheduleItem) => act(s.id, () => fetch(`/api/schedule/${s.id}`, { method: "DELETE" }));
 
