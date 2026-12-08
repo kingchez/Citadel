@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, ExternalLink, Film, Loader2, Play, Plus, RefreshCw, RotateCcw, SkipForward, Trash2 } from "lucide-react";
 import { buildAmazonProductUrl, extractAsin } from "@/lib/amazon";
-import { cn } from "@/lib/utils";
+import { cn, extractDriveFileId } from "@/lib/utils";
 import { formatSeconds, parseTimeToSeconds } from "@/lib/repurpose-utils";
 import type { ProductClipStatus, ProductEntry } from "@/lib/types";
 
@@ -325,25 +325,29 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
             </button>
           ))}
         </div>
-        {source?.url ? (
-          <video
-            ref={videoRef}
-            key={source.url}
-            src={source.url}
-            controls
-            preload="metadata"
-            className="w-full max-h-[70vh] rounded-lg bg-black"
-            onTimeUpdate={(e) => {
-              if (stopAt.current !== null && e.currentTarget.currentTime >= stopAt.current) {
-                e.currentTarget.pause();
-                stopAt.current = null;
-                setPlaying(null);
-              }
-            }}
-          />
-        ) : (
-          <p className="text-xs text-[var(--text-faint)]">This video has no playable link yet.</p>
-        )}
+        {(() => {
+          const driveFileId = source?.url ? extractDriveFileId(source.url) : null;
+          const playableUrl = driveFileId ? `/api/drive/${driveFileId}` : source?.url;
+          return playableUrl ? (
+            <video
+              ref={videoRef}
+              key={playableUrl}
+              src={playableUrl}
+              controls
+              preload="metadata"
+              className="w-full max-h-[70vh] rounded-lg bg-black"
+              onTimeUpdate={(e) => {
+                if (stopAt.current !== null && e.currentTarget.currentTime >= stopAt.current) {
+                  e.currentTarget.pause();
+                  stopAt.current = null;
+                  setPlaying(null);
+                }
+              }}
+            />
+          ) : (
+            <p className="text-xs text-[var(--text-faint)]">This video has no playable link yet.</p>
+          );
+        })()}
         {playing && <p className="text-xs font-medium text-[var(--text)]">Playing {playing}</p>}
         {notice && <p className="text-xs text-[var(--color-purple)]">{notice}</p>}
       </div>
