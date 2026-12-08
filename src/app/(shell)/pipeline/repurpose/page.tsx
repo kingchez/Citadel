@@ -444,10 +444,13 @@ function RepurposeCard({ item, onChanged }: { item: RepurposeRow; onChanged: () 
   );
 }
 
+type RepurposeTab = "active" | "handed_off" | "all";
+
 export default function RepurposeQueuePage() {
   const [items, setItems] = useState<RepurposeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<RepurposeTab>("active");
 
   const load = () =>
     fetch("/api/repurpose")
@@ -466,6 +469,23 @@ export default function RepurposeQueuePage() {
     return () => clearInterval(timer);
   }, []);
 
+  const activeItems = items.filter((item) => item.status !== "handed_off");
+  const handedOffItems = items.filter((item) => item.status === "handed_off");
+  const visibleItems = tab === "active" ? activeItems : tab === "handed_off" ? handedOffItems : items;
+
+  const tabs: { id: RepurposeTab; label: string; count: number }[] = [
+    { id: "active", label: "Active", count: activeItems.length },
+    { id: "handed_off", label: "Handed Off", count: handedOffItems.length },
+    { id: "all", label: "All", count: items.length },
+  ];
+
+  const emptyMessage =
+    tab === "active"
+      ? "No active items — everything has been handed off."
+      : tab === "handed_off"
+        ? "No handed-off items yet."
+        : "Nothing queued yet.";
+
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -480,6 +500,37 @@ export default function RepurposeQueuePage() {
         </Link>
       </div>
 
+      <nav aria-label="Repurpose queue filter" className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] w-fit">
+        {tabs.map((t) => {
+          const isActive = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                isActive
+                  ? "bg-[var(--color-purple)] text-white"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]"
+              )}
+            >
+              <span>{t.label}</span>
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums",
+                  isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-[var(--surface-raised)] text-[var(--text-faint)] border border-[var(--border)]"
+                )}
+              >
+                {t.count}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
       {error && <p className="text-sm text-[var(--color-red)]">{error}</p>}
 
       {loading ? (
@@ -488,14 +539,14 @@ export default function RepurposeQueuePage() {
             <div key={i} className="h-[68px] rounded-xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-10 text-center text-sm text-[var(--text-faint)]">
           <Repeat className="w-6 h-6 mx-auto mb-2 text-[var(--border-strong)]" />
-          Nothing queued yet.
+          {emptyMessage}
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <RepurposeCard key={item.id} item={item} onChanged={load} />
           ))}
         </div>
