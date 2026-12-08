@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertTriangle, Info, AlertCircle, Bell, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, Info, AlertCircle, Bell, ChevronDown, ChevronUp, ExternalLink, CheckCircle2 } from "lucide-react";
 import { formatTimeAgo, formatDate } from "@/lib/utils";
 import type { CitadelNotification } from "@/lib/notifications";
 import { safeLink } from "@/lib/workspace-types";
+import { loadReadIds, markNotificationRead, NOTIF_SYNC_EVENT } from "@/lib/notif-read";
 
 function getIcon(type: CitadelNotification["type"]) {
   switch (type) {
@@ -28,7 +29,19 @@ function borderColorVar(type: CitadelNotification["type"]) {
   }
 }
 
-function NotifCard({ notification, read, onMarkRead }: { notification: CitadelNotification; read: boolean; onMarkRead: (id: string) => void }) {
+function NotifCard({
+  notification,
+  read,
+  resolving,
+  onMarkRead,
+  onResolve,
+}: {
+  notification: CitadelNotification;
+  read: boolean;
+  resolving: boolean;
+  onMarkRead: (id: string) => void;
+  onResolve: (n: CitadelNotification) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
   const color = borderColorVar(notification.type);
   const resolvedLink =
@@ -103,11 +116,23 @@ function NotifCard({ notification, read, onMarkRead }: { notification: CitadelNo
           ) : (
             <span />
           )}
-          {!read && (
-            <button onClick={() => onMarkRead(notification.id)} className="text-xs text-[var(--color-purple)] hover:opacity-80 font-medium transition-colors">
-              Mark as read
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {notification.workspace_alert_id && (
+              <button
+                onClick={() => onResolve(notification)}
+                disabled={resolving}
+                className="inline-flex items-center gap-1 text-xs text-[var(--color-green)] hover:opacity-80 font-medium transition-colors disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{resolving ? "Resolving..." : "Resolve"}</span>
+              </button>
+            )}
+            {!read && (
+              <button onClick={() => onMarkRead(notification.id)} className="text-xs text-[var(--color-purple)] hover:opacity-80 font-medium transition-colors">
+                Mark as read
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -126,17 +151,47 @@ function groupByDate(notifications: CitadelNotification[]) {
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<CitadelNotification[]>([]);
-  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
-  useEffect(() => {
+  const loadNotifications = useCallback(() => {
     fetch("/api/notifications")
       .then((r) => r.json())
-      .then((data: { notifications?: CitadelNotification[] }) => setNotifications(data.notifications || []));
+      .then((data: { notifications?: CitadelNotification[] }) => setNotifications(data.notifications || []))
+      .catch(() => {});
   }, []);
 
-  const handleMarkRead = (id: string) => setReadIds((prev) => new Set(prev).add(id));
-  const handleMarkAllRead = () => setReadIds(new Set(notifications.map((n) => n.id)));
+  useEffect(() => {
+    loadNotifications();
+    const handleSync = () => {
+      setReadIds(loadReadIds());
+      loadNotifications();
+    };
+    window.addEventListener(NOTIF_SYNC_EVENT, handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      window.removeEventListener(NOTIF_SYNC_EVENT, handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, [loadNotifications]);
+
+  const handleMarkRead = (id: string) => setReadIds(markNotificationRead(id));
+  const handleMarkAllRead = () => setReadIds(markNotificationRead(notifications.map((n) => n.id)));
+
+  const handleResolve = async (n: CitadelNotification) => {
+    if (!n.workspace_alert_id) return;
+    setResolvingId(n.id);
+    try {
+      const res = await fetch(`/api/workspace/notifications/${n.workspace_alert_id}/resolve`, { method: "POST" });
+      if (res.ok) {
+        setReadIds(markNotificationRead([n.id, `ws:${n.workspace_alert_id}`]));
+        setNotifications((prev) => prev.filter((item) => item.id !== n.id));
+      }
+    } finally {
+      setResolvingId(null);
+    }
+  };
 
   const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;
   const displayed = filter === "unread" ? notifications.filter((n) => !readIds.has(n.id)) : notifications;
@@ -178,7 +233,14 @@ export default function NotificationsPage() {
             <h2 className="text-xs font-semibold uppercase tracking-widest text-[var(--text-faint)] px-1">{date}</h2>
             <div className="space-y-3">
               {items.map((n) => (
-                <NotifCard key={n.id} notification={n} read={readIds.has(n.id)} onMarkRead={handleMarkRead} />
+                <NotifCard
+                  key={n.id}
+                  notification={n}
+                  read={readIds.has(n.id)}
+                  resolving={resolvingId === n.id}
+                  onMarkRead={handleMarkRead}
+                  onResolve={handleResolve}
+                />
               ))}
             </div>
           </div>
