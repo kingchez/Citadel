@@ -133,19 +133,21 @@ export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
   archived: "Archived",
 };
 
-export type ArticleStatusColor = "purple" | "cyan" | "green" | "amber" | "red" | "gray";
+import type { StatusColor } from "./types";
+
+export type ArticleStatusColor = StatusColor;
 
 export const ARTICLE_STATUS_COLORS: Record<ArticleStatus, ArticleStatusColor> = {
   planning: "purple",
   researching: "cyan",
   review_ready: "amber",
-  revision_requested: "red",
-  canva_ready: "cyan",
-  final_review: "amber",
-  approved: "purple",
-  publishing: "cyan",
+  revision_requested: "pink",
+  canva_ready: "teal",
+  final_review: "yellow",
+  approved: "blue",
+  publishing: "orange",
   published: "green",
-  scheduled: "purple",
-  posted: "green",
-  archived: "gray",
+  scheduled: "plum",
+  posted: "sage",
+  archived: "slate",
 };
