@@ -1,19 +1,24 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { Bell, AlertTriangle, Info, AlertCircle, ExternalLink } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Bell, AlertTriangle, Info, AlertCircle, ExternalLink, CheckCircle2 } from "lucide-react";
 import { cn, formatTimeAgo } from "@/lib/utils";
 import type { CitadelNotification } from "@/lib/notifications";
 import { safeLink } from "@/lib/workspace-types";
+import { loadReadIds, markNotificationRead, NOTIF_SYNC_EVENT } from "@/lib/notif-read";
 
 function NotificationItem({
   notification,
   read,
+  resolving,
   onOpen,
+  onResolve,
 }: {
   notification: CitadelNotification;
   read: boolean;
+  resolving: boolean;
   onOpen: (id: string) => void;
+  onResolve: (n: CitadelNotification) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -67,7 +72,23 @@ function NotificationItem({
             </div>
           </div>
           <p className="mt-1 text-sm text-[var(--text-muted)] truncate">{notification.summary}</p>
-          <p className="mt-1 text-[11px] text-[var(--text-faint)] font-mono truncate">{subtitle}</p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className="text-[11px] text-[var(--text-faint)] font-mono truncate">{subtitle}</p>
+            {notification.workspace_alert_id && (
+              <button
+                type="button"
+                disabled={resolving}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onResolve(notification);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-green)] hover:opacity-80 disabled:opacity-50 flex-shrink-0"
+              >
+                <CheckCircle2 className="w-3 h-3" />
+                <span>{resolving ? "Resolving..." : "Resolve"}</span>
+              </button>
+            )}
+          </div>
 
           {expanded && (notification.detail || resolvedLink) && (
             <div className="mt-3 p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] animate-fade-in space-y-2">
@@ -98,32 +119,54 @@ function NotificationItem({
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<CitadelNotification[]>([]);
-  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => {
-      fetch("/api/notifications")
-        .then((r) => r.json())
-        .then((data: { notifications?: CitadelNotification[] }) => {
-          if (!cancelled) setNotifications(data.notifications || []);
-        })
-        .catch(() => {});
-    };
-    load();
-    const interval = setInterval(load, 60_000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
+  const loadNotifications = useCallback(() => {
+    fetch("/api/notifications")
+      .then((r) => r.json())
+      .then((data: { notifications?: CitadelNotification[] }) => {
+        setNotifications(data.notifications || []);
+      })
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    const interval = setInterval(loadNotifications, 60_000);
+    const handleSync = () => {
+      setReadIds(loadReadIds());
+      loadNotifications();
+    };
+    window.addEventListener(NOTIF_SYNC_EVENT, handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener(NOTIF_SYNC_EVENT, handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, [loadNotifications]);
 
   const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;
 
-  const handleMarkRead = (id: string) => setReadIds((prev) => new Set(prev).add(id));
-  const handleMarkAllRead = () => setReadIds(new Set(notifications.map((n) => n.id)));
+  const handleMarkRead = (id: string) => setReadIds(markNotificationRead(id));
+  const handleMarkAllRead = () => setReadIds(markNotificationRead(notifications.map((n) => n.id)));
+
+  const handleResolve = async (n: CitadelNotification) => {
+    if (!n.workspace_alert_id) return;
+    setResolvingId(n.id);
+    try {
+      const res = await fetch(`/api/workspace/notifications/${n.workspace_alert_id}/resolve`, { method: "POST" });
+      if (res.ok) {
+        setReadIds(markNotificationRead([n.id, `ws:${n.workspace_alert_id}`]));
+        setNotifications((prev) => prev.filter((item) => item.id !== n.id));
+      }
+    } finally {
+      setResolvingId(null);
+    }
+  };
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -177,7 +220,14 @@ export function NotificationBell() {
               </div>
             ) : (
               notifications.map((n) => (
-                <NotificationItem key={n.id} notification={n} read={readIds.has(n.id)} onOpen={handleMarkRead} />
+                <NotificationItem
+                  key={n.id}
+                  notification={n}
+                  read={readIds.has(n.id)}
+                  resolving={resolvingId === n.id}
+                  onOpen={handleMarkRead}
+                  onResolve={handleResolve}
+                />
               ))
             )}
           </div>
