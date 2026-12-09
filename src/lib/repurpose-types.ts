@@ -79,7 +79,7 @@ export const REPURPOSE_STATUS_COLORS: Record<RepurposeStatus, import("./types").
   split_done: "mint",
   waiting_voice_timing: "sky",
   voice_timing_error: "crimson",
-  voice_timing_done: "blue",
+  voice_timing_done: "lime",
   handed_off: "green",
   cancelled: "slate",
 };
