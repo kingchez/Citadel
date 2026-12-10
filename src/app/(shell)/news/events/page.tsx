@@ -8,6 +8,7 @@ import { EVENT_STATUS_LABELS, EVENT_STATUS_COLORS } from "@/lib/news-types";
 import { formatTimeAgo } from "@/lib/utils";
 import { saveQueue } from "@/lib/news-queue-cache";
 import { useAutoRefresh } from "@/lib/use-auto-refresh";
+import { BulkStatusBar } from "@/components/bulk-status-bar";
 import {
   Search,
   ChevronRight,
@@ -60,13 +61,38 @@ function matchesView(event: NewsEvent, view: string): boolean {
   }
 }
 
-function EventRow({ event }: { event: NewsEvent }) {
+const EVENT_STATUS_OPTIONS = Object.entries(EVENT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+
+function EventRow({
+  event,
+  selected,
+  onToggle,
+}: {
+  event: NewsEvent;
+  selected: boolean;
+  onToggle: (id: number) => void;
+}) {
   const color = EVENT_STATUS_COLORS[event.status] || "cyan";
+  const label = event.social_headline || event.event_title || `Event #${event.id}`;
   return (
-    <Link
-      href={`/news/events/${event.id}`}
-      className="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)] transition-all duration-150"
+    <div
+      className={`group flex items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl bg-[var(--surface)] border transition-all duration-150 ${
+        selected
+          ? "border-[var(--color-purple)] bg-[var(--color-purple)]/5"
+          : "border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)]"
+      }`}
     >
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={() => onToggle(event.id)}
+        aria-label={`Select ${label}`}
+        className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--color-purple)] cursor-pointer flex-shrink-0"
+      />
+      <Link
+        href={`/news/events/${event.id}`}
+        className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2"
+      >
       <span
         className="w-3 h-3 rounded-full flex-shrink-0"
         style={{ backgroundColor: `var(--color-${color})`, boxShadow: `0 0 6px var(--color-${color}-glow)` }}
@@ -119,7 +145,8 @@ function EventRow({ event }: { event: NewsEvent }) {
         <span className="text-xs text-[var(--text-faint)]">{formatTimeAgo(event.created_at)}</span>
         <ChevronRight className="w-4 h-4 text-[var(--border-strong)] group-hover:text-[var(--color-purple)] transition-colors" />
       </div>
-    </Link>
+      </Link>
+    </div>
   );
 }
 
@@ -128,6 +155,7 @@ function EventsContent() {
   const router = useRouter();
   const pathname = usePathname();
   const activeTab = searchParams.get("view") || "all";
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
   const [events, setEvents] = useState<NewsEvent[]>([]);
   const [highlightReels, setHighlightReels] = useState<HighlightReel[]>([]);
@@ -285,6 +313,15 @@ function EventsContent() {
     triggerHighlightReel();
   };
 
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const filtered = useMemo(() => {
     let list = events.filter((e) => matchesView(e, activeTab));
     if (search.trim()) {
@@ -436,6 +473,26 @@ function EventsContent() {
         />
       </div>
 
+      <BulkStatusBar
+        table="events"
+        visibleIds={filtered.map((e) => e.id)}
+        selectedIds={selectedIds}
+        onToggleAll={() => {
+          const visibleIds = filtered.map((e) => e.id);
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            const allSelected = visibleIds.length > 0 && visibleIds.every((id) => next.has(id));
+            if (allSelected) visibleIds.forEach((id) => next.delete(id));
+            else visibleIds.forEach((id) => next.add(id));
+            return next;
+          });
+        }}
+        onClear={() => setSelectedIds(new Set())}
+        statusOptions={EVENT_STATUS_OPTIONS}
+        onUpdated={load}
+        itemLabel="event"
+      />
+
       <div className="space-y-2">
         {loading ? (
           <div className="space-y-2">
@@ -449,7 +506,7 @@ function EventsContent() {
             <p className="text-lg font-medium">No events found</p>
           </div>
         ) : (
-          filtered.map((event) => <EventRow key={event.id} event={event} />)
+          filtered.map((event) => <EventRow key={event.id} event={event} selected={selectedIds.has(event.id)} onToggle={toggleSelect} />)
         )}
       </div>
 
