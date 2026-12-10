@@ -13,6 +13,7 @@ const ELIGIBLE_HIGHLIGHT_STATUSES = [
 ] as const;
 
 /** Triggers or approves the on-demand News Highlight Reel for a batch_id.
+ * Supports 7–10 static events per batch (selecting the matching 7/8/9/10-post Canva template).
  * On trigger/redo:
  * 1. Registers any previous Drive video in media_to_delete for future cleanup.
  * 2. Resets batch_highlight_done = false on the batch's events.
@@ -54,9 +55,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    if ((count ?? 0) < 8) {
+    if ((count ?? 0) < 7) {
       return NextResponse.json(
-        { error: `Batch ${batchId} has ${count ?? 0}/8 static events at Article Ready or later` },
+        { error: `Batch ${batchId} has ${count ?? 0}/7 static events at Article Ready or later` },
         { status: 400 }
       );
     }
