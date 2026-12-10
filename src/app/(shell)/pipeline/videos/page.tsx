@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useMemo, useEffect, Suspense } from "react";
+import { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import type { VideoRow } from "@/lib/types";
+import { STATUS_LABELS, type VideoRow } from "@/lib/types";
+import { BulkStatusBar } from "@/components/bulk-status-bar";
 import { hasAnyError, isInProgress, needsReview, isDone } from "@/lib/video-stats";
 import { StatusBadge, StatusDot } from "@/components/status-badge";
 import { formatTimeAgo, cn } from "@/lib/utils";
@@ -36,7 +37,17 @@ function getErrorCount(video: VideoRow): number {
   return (video.script_segments || []).filter((s) => !!s.error).length;
 }
 
-function VideoRowItem({ video }: { video: VideoRow }) {
+const VIDEO_STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }));
+
+function VideoRowItem({
+  video,
+  selected,
+  onToggle,
+}: {
+  video: VideoRow;
+  selected: boolean;
+  onToggle: (id: string) => void;
+}) {
   const errorCount = getErrorCount(video);
   const hasError = video.status === "render_error" || errorCount > 0;
   const mediaEntries = Object.values(video.media_assets || {});
@@ -46,10 +57,25 @@ function VideoRowItem({ video }: { video: VideoRow }) {
   ).length;
 
   return (
-    <Link
-      href={`/pipeline/videos/${video.id}`}
-      className="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)] transition-all duration-150"
+    <div
+      className={cn(
+        "group flex items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl bg-[var(--surface)] border transition-all duration-150",
+        selected
+          ? "border-[var(--color-purple)] bg-[var(--color-purple)]/5"
+          : "border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)]"
+      )}
     >
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={() => onToggle(video.id)}
+        aria-label={`Select ${video.title}`}
+        className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--color-purple)] cursor-pointer flex-shrink-0"
+      />
+      <Link
+        href={`/pipeline/videos/${video.id}`}
+        className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2"
+      >
       <StatusDot status={video.status} size="md" />
 
       <div className="flex-1 min-w-[calc(100%-2.25rem)] sm:min-w-0">
@@ -114,7 +140,8 @@ function VideoRowItem({ video }: { video: VideoRow }) {
         <span className="text-xs text-[var(--text-faint)]">{formatTimeAgo(video.updated_at)}</span>
         <ChevronRight className="w-4 h-4 text-[var(--border-strong)] group-hover:text-[var(--color-purple)] transition-colors" />
       </div>
-    </Link>
+      </Link>
+    </div>
   );
 }
 
@@ -126,6 +153,7 @@ function VideosContent() {
   const [search, setSearch] = useState("");
   const [videos, setVideos] = useState<VideoRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const setActiveTab = (tab: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -135,12 +163,24 @@ function VideosContent() {
     router.push(qs ? `${pathname}?${qs}` : pathname);
   };
 
-  useEffect(() => {
-    fetch("/api/videos")
+  const load = useCallback(() => {
+    return fetch("/api/videos")
       .then((r) => r.json())
-      .then((data: { videos?: VideoRow[] }) => setVideos(data.videos || []))
-      .finally(() => setLoading(false));
+      .then((data: { videos?: VideoRow[] }) => setVideos(data.videos || []));
   }, []);
+
+  useEffect(() => {
+    load().finally(() => setLoading(false));
+  }, [load]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     let list = videos.filter((v) => matchesView(v, activeTab));
@@ -214,6 +254,26 @@ function VideosContent() {
         )}
       </div>
 
+      <BulkStatusBar
+        table="videos"
+        visibleIds={filtered.map((v) => v.id)}
+        selectedIds={selectedIds}
+        onToggleAll={() => {
+          const visibleIds = filtered.map((v) => v.id);
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            const allSelected = visibleIds.length > 0 && visibleIds.every((id) => next.has(id));
+            if (allSelected) visibleIds.forEach((id) => next.delete(id));
+            else visibleIds.forEach((id) => next.add(id));
+            return next;
+          });
+        }}
+        onClear={() => setSelectedIds(new Set())}
+        statusOptions={VIDEO_STATUS_OPTIONS}
+        onUpdated={load}
+        itemLabel="video"
+      />
+
       <div className="space-y-2">
         {loading ? (
           <div className="space-y-2">
@@ -228,7 +288,7 @@ function VideosContent() {
             <p className="text-sm mt-1 opacity-60">{search ? "Try adjusting your search query" : "This category is currently empty"}</p>
           </div>
         ) : (
-          filtered.map((video) => <VideoRowItem key={video.id} video={video} />)
+          filtered.map((video) => <VideoRowItem key={video.id} video={video} selected={selectedIds.has(video.id)} onToggle={toggleSelect} />)
         )}
       </div>
     </div>
