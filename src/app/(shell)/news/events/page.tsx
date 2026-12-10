@@ -27,7 +27,7 @@ import {
 
 interface HighlightReel {
   batch_id: string;
-  status: "processing" | "ready" | "approved" | "failed";
+  status: "processing" | "ready" | "approved" | "failed" | "posted";
   drive_file_id: string | null;
   drive_url: string | null;
   error_message: string | null;
@@ -167,21 +167,31 @@ function EventsContent() {
 
   const { readyBatches, batchCounts, maxStaticCount } = useMemo(() => {
     const counts = new Map<string, number>();
+    const hasUnposted = new Set<string>();
     for (const e of events) {
-      if (e.batch_id && ["article_ready", "final_review", "reviewed", "scheduled"].includes(e.status) && e.post_format === "static") {
+      if (!e.batch_id) continue;
+      if (e.status !== "posted") {
+        hasUnposted.add(e.batch_id);
+      }
+      if (
+        ["article_ready", "final_review", "reviewed", "scheduled", "posted"].includes(e.status) &&
+        e.post_format === "static"
+      ) {
         counts.set(e.batch_id, (counts.get(e.batch_id) || 0) + 1);
       }
     }
+    const reelMap = new Map(highlightReels.map((r) => [r.batch_id, r]));
     const eligible: string[] = [];
     let maxCount = 0;
     for (const [batchId, count] of counts.entries()) {
+      const reelStatus = reelMap.get(batchId)?.status;
+      if (!hasUnposted.has(batchId) && reelStatus === "posted") continue;
       if (count > maxCount) maxCount = count;
-      if (count >= 7) {
+      if (count >= 7 && hasUnposted.has(batchId)) {
         eligible.push(batchId);
       }
     }
     // Sort unapproved batches first so approved batches automatically yield the queue
-    const reelMap = new Map(highlightReels.map((r) => [r.batch_id, r]));
     eligible.sort((a, b) => {
       const aApproved = reelMap.get(a)?.status === "approved" ? 1 : 0;
       const bApproved = reelMap.get(b)?.status === "approved" ? 1 : 0;
