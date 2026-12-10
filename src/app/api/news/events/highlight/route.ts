@@ -10,6 +10,7 @@ const ELIGIBLE_HIGHLIGHT_STATUSES = [
   "final_review",
   "reviewed",
   "scheduled",
+  "posted",
 ] as const;
 
 /** Triggers or approves the on-demand News Highlight Reel for a batch_id.
