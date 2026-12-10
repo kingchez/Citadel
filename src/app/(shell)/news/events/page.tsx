@@ -165,7 +165,7 @@ function EventsContent() {
 
   useAutoRefresh(load, 10000);
 
-  const { readyBatches, maxStaticCount } = useMemo(() => {
+  const { readyBatches, batchCounts, maxStaticCount } = useMemo(() => {
     const counts = new Map<string, number>();
     for (const e of events) {
       if (e.batch_id && ["article_ready", "final_review", "reviewed", "scheduled"].includes(e.status) && e.post_format === "static") {
@@ -176,7 +176,7 @@ function EventsContent() {
     let maxCount = 0;
     for (const [batchId, count] of counts.entries()) {
       if (count > maxCount) maxCount = count;
-      if (count >= 8) {
+      if (count >= 7) {
         eligible.push(batchId);
       }
     }
@@ -187,7 +187,7 @@ function EventsContent() {
       const bApproved = reelMap.get(b)?.status === "approved" ? 1 : 0;
       return aApproved - bApproved;
     });
-    return { readyBatches: eligible, maxStaticCount: maxCount };
+    return { readyBatches: eligible, batchCounts: counts, maxStaticCount: maxCount };
   }, [events, highlightReels]);
 
   const readyBatchId = useMemo(() => {
@@ -196,6 +196,8 @@ function EventsContent() {
     }
     return readyBatches[0] || null;
   }, [selectedBatchId, readyBatches]);
+
+  const activeStaticCount = readyBatchId ? Math.min(batchCounts.get(readyBatchId) || 0, 10) : 0;
 
   const activeReel = useMemo(
     () => (readyBatchId ? highlightReels.find((r) => r.batch_id === readyBatchId) || null : null),
@@ -320,9 +322,10 @@ function EventsContent() {
             >
               {readyBatches.map((b) => {
                 const st = highlightReels.find((r) => r.batch_id === b)?.status;
+                const c = Math.min(batchCounts.get(b) || 0, 10);
                 return (
                   <option key={b} value={b}>
-                    {b} {st ? `(${st})` : "(pending)"}
+                    {b} ({c} static){st ? ` · ${st}` : " · pending"}
                   </option>
                 );
               })}
@@ -335,10 +338,10 @@ function EventsContent() {
             onClick={handleButtonClick}
             title={
               !readyBatchId
-                ? `Requires 8 static events at Article Ready (or later) in the same batch (${maxStaticCount}/8 ready)`
+                ? `Requires at least 7 static events at Article Ready (or later) in the same batch (${maxStaticCount}/7 ready)`
                 : isVideoReady
                 ? "Click to preview the generated News Highlight Reel"
-                : `Generate 9-slide News Highlight Reel for batch ${readyBatchId}`
+                : `Generate ${activeStaticCount + 1}-slide News Highlight Reel (${activeStaticCount} static posts) for batch ${readyBatchId}`
             }
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 border ${
               isVideoReady
@@ -362,10 +365,10 @@ function EventsContent() {
               : isVideoReady
               ? "Highlight Reel Ready · Preview"
               : isApproved
-              ? "Highlight Approved (Regenerate)"
+              ? `Highlight Approved (${activeStaticCount} posts · Redo)`
               : readyBatchId
-              ? "Generate Highlight Reel"
-              : `Highlight Reel (${maxStaticCount}/8)`}
+              ? `Generate Highlight Reel (${activeStaticCount} posts)`
+              : `Highlight Reel (${maxStaticCount}/7)`}
           </button>
         </div>
       </div>
