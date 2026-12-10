@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, Suspense } from "react";
+import { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
@@ -15,7 +15,8 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { cn, formatTimeAgo } from "@/lib/utils";
-import type { ArticleRow, ArticleStatus } from "@/lib/article-types";
+import { ARTICLE_STATUS_LABELS, type ArticleRow, type ArticleStatus } from "@/lib/article-types";
+import { BulkStatusBar } from "@/components/bulk-status-bar";
 import { ArticleStatusBadge } from "@/components/article-status-badge";
 
 const TABS = [
@@ -57,7 +58,17 @@ function matchesArticleView(article: ArticleRow, view: string): boolean {
   }
 }
 
-function ArticleRowItem({ article }: { article: ArticleRow }) {
+const ARTICLE_STATUS_OPTIONS = Object.entries(ARTICLE_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+
+function ArticleRowItem({
+  article,
+  selected,
+  onToggle,
+}: {
+  article: ArticleRow;
+  selected: boolean;
+  onToggle: (id: string) => void;
+}) {
   const productCount = (article.product_ids || []).length;
   const pendingNotes = (article.revision_history || []).filter(
     (r) => r.status === "pending"
@@ -69,10 +80,25 @@ function ArticleRowItem({ article }: { article: ArticleRow }) {
   ).length;
 
   return (
-    <Link
-      href={`/pipeline/posts/${article.id}`}
-      className="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)] transition-all duration-150"
+    <div
+      className={cn(
+        "group flex items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl bg-[var(--surface)] border transition-all duration-150",
+        selected
+          ? "border-[var(--color-purple)] bg-[var(--color-purple)]/5"
+          : "border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)]"
+      )}
     >
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={() => onToggle(article.id)}
+        aria-label={`Select ${article.title}`}
+        className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--color-purple)] cursor-pointer flex-shrink-0"
+      />
+      <Link
+        href={`/pipeline/posts/${article.id}`}
+        className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2"
+      >
       {/* Thumbnail Preview */}
       <div className="w-16 h-10 sm:w-20 sm:h-12 rounded-lg overflow-hidden bg-[var(--surface-raised)] border border-[var(--border)] flex-shrink-0 flex items-center justify-center relative">
         {article.thumbnail_drive_file_id ? (
@@ -146,7 +172,8 @@ function ArticleRowItem({ article }: { article: ArticleRow }) {
         <span className="text-xs text-[var(--text-faint)]">{formatTimeAgo(article.updated_at)}</span>
         <ChevronRight className="w-4 h-4 text-[var(--border-strong)] group-hover:text-[var(--color-purple)] transition-colors" />
       </div>
-    </Link>
+      </Link>
+    </div>
   );
 }
 
@@ -159,6 +186,7 @@ function ArticlesContent() {
   const [selectedChannel, setSelectedChannel] = useState("All Channels");
   const [articles, setArticles] = useState<ArticleRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const setActiveTab = (tab: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -168,12 +196,24 @@ function ArticlesContent() {
     router.push(qs ? `${pathname}?${qs}` : pathname);
   };
 
-  useEffect(() => {
-    fetch(`/api/articles?t=${Date.now()}`)
+  const load = useCallback(() => {
+    return fetch(`/api/articles?t=${Date.now()}`)
       .then((r) => r.json())
-      .then((data: { articles?: ArticleRow[] }) => setArticles(data.articles || []))
-      .finally(() => setLoading(false));
+      .then((data: { articles?: ArticleRow[] }) => setArticles(data.articles || []));
   }, []);
+
+  useEffect(() => {
+    load().finally(() => setLoading(false));
+  }, [load]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     let list = articles.filter((a) => matchesArticleView(a, activeTab));
@@ -296,6 +336,26 @@ function ArticlesContent() {
         )}
       </div>
 
+      <BulkStatusBar
+        table="articles"
+        visibleIds={filtered.map((a) => a.id)}
+        selectedIds={selectedIds}
+        onToggleAll={() => {
+          const visibleIds = filtered.map((a) => a.id);
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            const allSelected = visibleIds.length > 0 && visibleIds.every((id) => next.has(id));
+            if (allSelected) visibleIds.forEach((id) => next.delete(id));
+            else visibleIds.forEach((id) => next.add(id));
+            return next;
+          });
+        }}
+        onClear={() => setSelectedIds(new Set())}
+        statusOptions={ARTICLE_STATUS_OPTIONS}
+        onUpdated={load}
+        itemLabel="article"
+      />
+
       {/* Article Rows List */}
       <div className="space-y-2">
         {loading ? (
@@ -315,7 +375,7 @@ function ArticlesContent() {
             </p>
           </div>
         ) : (
-          filtered.map((article) => <ArticleRowItem key={article.id} article={article} />)
+          filtered.map((article) => <ArticleRowItem key={article.id} article={article} selected={selectedIds.has(article.id)} onToggle={toggleSelect} />)
         )}
       </div>
     </div>
