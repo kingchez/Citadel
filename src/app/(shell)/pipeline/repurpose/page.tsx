@@ -5,14 +5,16 @@ import Link from "next/link";
 import { AlertTriangle, ChevronRight, Film, Loader2, PackageCheck, Pause, Pencil, Play, Plus, Repeat, RotateCcw, Tag, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RepurposeStatusBadge } from "@/components/repurpose-status-badge";
+import { BulkStatusBar } from "@/components/bulk-status-bar";
 import { cn, formatTimeAgo } from "@/lib/utils";
 import { formatSeconds, isClipJob, parseTimeToSeconds } from "@/lib/repurpose-utils";
 import { sourceStage, introStage, type RepurposeSource, type SourceState } from "@/lib/repurpose-sources";
-import { REPURPOSE_ERROR_STATUSES, type RepurposeRow, type RepurposeStatus } from "@/lib/repurpose-types";
+import { REPURPOSE_ERROR_STATUSES, REPURPOSE_STATUS_LABELS, type RepurposeRow, type RepurposeStatus } from "@/lib/repurpose-types";
 import { readOption } from "@/lib/video-notes";
 
 const CARD_CLASS = "rounded-xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden";
-const TOP_CLASS = "group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-3.5 sm:py-4 transition-all duration-150";
+const TOP_CLASS = "group flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 py-3.5 sm:py-4 transition-all duration-150";
+const REPURPOSE_STATUS_OPTIONS = Object.entries(REPURPOSE_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 // A video can be added only while nothing is actively running on the item.
 const CAN_ADD: RepurposeStatus[] = ["waiting_merge", "pending_download", "download_error", "pending_split", "split_error", "split_done", "voice_timing_error", "voice_timing_done"];
 // A video's link can be changed or removed only before voice timing starts - after that the timing would be wrong.
@@ -46,7 +48,17 @@ function SourceChips({ s }: { s: RepurposeSource }) {
 }
 
 
-function RepurposeCard({ item, onChanged }: { item: RepurposeRow; onChanged: () => void }) {
+function RepurposeCard({
+  item,
+  onChanged,
+  selected,
+  onToggle,
+}: {
+  item: RepurposeRow;
+  onChanged: () => void;
+  selected: boolean;
+  onToggle: (id: string) => void;
+}) {
   const isError = REPURPOSE_ERROR_STATUSES.includes(item.status);
   const hasError = isError && !!item.error_details;
   const [retrying, setRetrying] = useState(false);
@@ -272,15 +284,29 @@ function RepurposeCard({ item, onChanged }: { item: RepurposeRow; onChanged: () 
   );
 
   return (
-    <div className={CARD_CLASS}>
+    <div className={cn(CARD_CLASS, selected && "border-[var(--color-purple)]")}>
       {/* The top of the card opens the linked video, same as the All Videos list. */}
-      {item.video_id ? (
-        <Link href={`/pipeline/videos/${item.video_id}`} className={cn(TOP_CLASS, "hover:bg-[var(--surface-raised)]")}>
-          {top}
-        </Link>
-      ) : (
-        <div className={TOP_CLASS}>{top}</div>
-      )}
+      <div
+        className={cn(
+          "flex items-center gap-3 px-4 sm:px-5 transition-colors",
+          selected ? "bg-[var(--color-purple)]/5" : item.video_id ? "hover:bg-[var(--surface-raised)]" : ""
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={() => onToggle(item.id)}
+          aria-label={`Select ${item.title}`}
+          className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--color-purple)] cursor-pointer flex-shrink-0"
+        />
+        {item.video_id ? (
+          <Link href={`/pipeline/videos/${item.video_id}`} className={TOP_CLASS}>
+            {top}
+          </Link>
+        ) : (
+          <div className={TOP_CLASS}>{top}</div>
+        )}
+      </div>
 
       {/* After voice timing: the products step lives on its own page. */}
       {(item.channel === "Viral Shop" || isClipJob(item.notes)) && (item.status === "voice_timing_done" || item.status === "handed_off") && (
@@ -451,6 +477,7 @@ export default function RepurposeQueuePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<RepurposeTab>("active");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const load = () =>
     fetch("/api/repurpose")
@@ -472,6 +499,15 @@ export default function RepurposeQueuePage() {
   const activeItems = items.filter((item) => item.status !== "handed_off");
   const handedOffItems = items.filter((item) => item.status === "handed_off");
   const visibleItems = tab === "active" ? activeItems : tab === "handed_off" ? handedOffItems : items;
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const tabs: { id: RepurposeTab; label: string; count: number }[] = [
     { id: "active", label: "Active", count: activeItems.length },
@@ -533,6 +569,28 @@ export default function RepurposeQueuePage() {
 
       {error && <p className="text-sm text-[var(--color-red)]">{error}</p>}
 
+      {!loading && (
+        <BulkStatusBar
+          table="repurpose_videos"
+          visibleIds={visibleItems.map((i) => i.id)}
+          selectedIds={selectedIds}
+          onToggleAll={() => {
+            const visibleIds = visibleItems.map((i) => i.id);
+            setSelectedIds((prev) => {
+              const next = new Set(prev);
+              const allSelected = visibleIds.length > 0 && visibleIds.every((id) => next.has(id));
+              if (allSelected) visibleIds.forEach((id) => next.delete(id));
+              else visibleIds.forEach((id) => next.add(id));
+              return next;
+            });
+          }}
+          onClear={() => setSelectedIds(new Set())}
+          statusOptions={REPURPOSE_STATUS_OPTIONS}
+          onUpdated={load}
+          itemLabel="item"
+        />
+      )}
+
       {loading ? (
         <div className="space-y-2">
           {[...Array(3)].map((_, i) => (
@@ -547,7 +605,7 @@ export default function RepurposeQueuePage() {
       ) : (
         <div className="space-y-3">
           {visibleItems.map((item) => (
-            <RepurposeCard key={item.id} item={item} onChanged={load} />
+            <RepurposeCard key={item.id} item={item} onChanged={load} selected={selectedIds.has(item.id)} onToggle={toggleSelect} />
           ))}
         </div>
       )}
