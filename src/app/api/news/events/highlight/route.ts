@@ -17,8 +17,9 @@ const ELIGIBLE_HIGHLIGHT_STATUSES = [
  * Supports 7–10 static events per batch (selecting the matching 7/8/9/10-post Canva template).
  * On trigger/redo:
  * 1. Registers any previous Drive video in media_to_delete for future cleanup.
- * 2. Resets batch_highlight_done = false on the batch's events.
- * 3. Calls the n8n webhook and surfaces Drive/workflow errors immediately. */
+ * 2. Upserts news_highlight_reels status = "processing" immediately so the UI locks against double-clicks.
+ * 3. Resets batch_highlight_done = false on the batch's events.
+ * 4. Calls the n8n webhook and surfaces Drive/workflow errors immediately. */
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
     // If a previous Drive video exists for this batch (Redo), queue it in media_to_delete
     const { data: existingReel } = await supabase
       .from("news_highlight_reels")
-      .select("drive_file_id")
+      .select("drive_file_id, version")
       .eq("batch_id", batchId)
       .maybeSingle();
 
@@ -77,6 +78,26 @@ export async function POST(req: NextRequest) {
         file_ref: existingReel.drive_file_id,
         reason: "highlight_redo",
       });
+    }
+
+    // Persist "processing" immediately before calling n8n so Citadel locks the button right away
+    const { error: upsertErr } = await supabase
+      .from("news_highlight_reels")
+      .upsert(
+        {
+          batch_id: batchId,
+          status: "processing",
+          version: (existingReel?.version ?? 0) + 1,
+          drive_file_id: null,
+          drive_url: null,
+          error_message: null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "batch_id" }
+      );
+
+    if (upsertErr) {
+      return NextResponse.json({ error: upsertErr.message }, { status: 500 });
     }
 
     // Reset batch_highlight_done = false so Redo / re-runs can process the batch
