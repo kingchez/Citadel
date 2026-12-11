@@ -105,10 +105,13 @@ export interface ArticleRow {
   updated_at: string;
 }
 
+export type ContentTopicType = "article" | "video" | "shorts";
+
 export interface ContentTopicRow {
   id: string;
   channel: string;
   category?: string | null;
+  content_type: ContentTopicType;
   topic_title: string;
   target_keywords?: string[];
   target_week?: string | null;

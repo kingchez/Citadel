@@ -71,7 +71,6 @@ const PROJECTS: ProjectDef[] = [
       { label: "Final Reviews", href: "/pipeline/posts?view=final_review", icon: Eye, countKey: "article.finalReview" },
       { label: "Revisions", href: "/pipeline/posts?view=revisions", icon: AlertTriangle, countKey: "article.revisions" },
       { label: "Published", href: "/pipeline/posts?view=published", icon: CheckCircle, countKey: "article.published" },
-      { label: "Weekly Topics", href: "/pipeline/posts/topics", icon: Sparkles },
     ],
   },
   {
@@ -234,6 +233,19 @@ export function Sidebar() {
           >
             <LayoutDashboard className={cn("w-4 h-4", pathname === "/" && "text-[var(--color-purple)]")} />
             <span>Dashboard</span>
+          </Link>
+
+          <Link
+            href="/topics"
+            className={cn(
+              "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150",
+              pathname === "/topics"
+                ? "bg-[var(--color-purple-soft)] text-[var(--text)] glow-purple"
+                : "text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
+            )}
+          >
+            <Sparkles className={cn("w-4 h-4", pathname === "/topics" && "text-[var(--color-purple)]")} />
+            <span>Content Topics</span>
           </Link>
 
           <Link

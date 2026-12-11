@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
+const VALID_CONTENT_TYPES = new Set(["article", "video", "shorts"]);
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const week = searchParams.get("week");
     const status = searchParams.get("status");
+    const contentType = searchParams.get("content_type");
 
     const supabase = getSupabaseAdmin();
     let query = supabase
@@ -18,6 +21,9 @@ export async function GET(request: Request) {
     }
     if (status) {
       query = query.eq("status", status);
+    }
+    if (contentType && VALID_CONTENT_TYPES.has(contentType)) {
+      query = query.eq("content_type", contentType);
     }
 
     const { data, error } = await query;
@@ -39,7 +45,15 @@ export async function POST(request: Request) {
     const body = await request.json();
     const supabase = getSupabaseAdmin();
 
-    const payload = Array.isArray(body) ? body : [body];
+    const rawItems = Array.isArray(body) ? body : [body];
+    const payload = rawItems.map((item) => ({
+      ...item,
+      content_type:
+        typeof item?.content_type === "string" && VALID_CONTENT_TYPES.has(item.content_type)
+          ? item.content_type
+          : "article",
+    }));
+
     const { data, error } = await supabase
       .from("content_topics")
       .insert(payload)

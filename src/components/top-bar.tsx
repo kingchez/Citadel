@@ -16,6 +16,7 @@ const breadcrumbMap: Record<string, string> = {
   "/news/events": "News Pipeline",
   "/notifications": "Notifications",
   "/schedule": "Schedule",
+  "/topics": "Content Topics",
   "/": "Dashboard",
 };
 
