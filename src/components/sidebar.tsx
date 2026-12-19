@@ -58,7 +58,8 @@ const PROJECTS: ProjectDef[] = [
       { label: "Done", href: "/pipeline/videos?view=done", icon: CheckCircle, countKey: "video.done" },
       { label: "Add Video", href: "/pipeline/new", icon: Plus },
       { label: "Repurpose Queue", href: "/pipeline/repurpose", icon: Repeat, countKey: "repurpose.active" },
-      { label: "Product Clips", href: "/pipeline/products", icon: PackageCheck },
+      { label: "Product Agent Review", href: "/pipeline/products?view=agent_review", icon: PackageCheck, countKey: "products.agentReview" },
+      { label: "Product Final Review", href: "/pipeline/products?view=final_review", icon: Eye, countKey: "products.finalReview" },
     ],
   },
   {
@@ -140,6 +141,21 @@ export function Sidebar() {
       .then((data: { items?: { status: string }[] }) => {
         const active = (data.items || []).filter((i) => i.status !== "handed_off" && i.status !== "cancelled").length;
         setCounts((prev) => ({ ...prev, "repurpose.active": active }));
+      })
+      .catch(() => {});
+
+    fetch("/api/products-review")
+      .then((r) => r.json())
+      .then((data: { items?: { kind: string; status: string; products_step: string | null }[] }) => {
+        const ready = ["voice_timing_done", "handed_off"];
+        const list = (data.items || []).filter((i) => i.kind !== "clip_job" || ready.includes(i.status));
+        const agentReview = list.filter((i) => i.products_step === null || i.products_step === "agent_review" || i.products_step === "extracting").length;
+        const finalReview = list.filter((i) => i.products_step === "final_review" || i.products_step === "review").length;
+        setCounts((prev) => ({
+          ...prev,
+          "products.agentReview": agentReview,
+          "products.finalReview": finalReview,
+        }));
       })
       .catch(() => {});
 

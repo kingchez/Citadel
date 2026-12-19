@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, ExternalLink, Film, Loader2, Play, Plus, RefreshCw, RotateCcw, SkipForward, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, Film, Globe, Loader2, Play, Plus, RefreshCw, RotateCcw, SkipForward, Trash2 } from "lucide-react";
 import { buildAmazonProductUrl, extractAsin } from "@/lib/amazon";
 import { cn, extractDriveFileId } from "@/lib/utils";
 import { formatSeconds, parseTimeToSeconds } from "@/lib/repurpose-utils";
@@ -27,8 +27,9 @@ interface Detail {
   id: string;
   title: string;
   status: string;
-  products_step: "extracting" | "review" | "confirmed" | null;
+  products_step: "extracting" | "agent_review" | "review" | "final_review" | "confirmed" | null;
   shop_status: string | null;
+  source_channel?: { name: string | null; username: string | null; sites: string[] } | null;
   sources: { index: number; url: string | null; original_url: string | null; kind: string | null }[];
   timing: { index: number; error: string | null; segments: { start: number; end: number; text: string }[] }[];
   items: ProductEntry[];
@@ -75,7 +76,7 @@ function withSingleDefault(rows: EditRow[]): EditRow[] {
 function toRows(d: Detail): EditRow[] {
   const rows: EditRow[] = d.items.map((p) => ({
     key: nextKey(),
-    asin: p.asin,
+    asin: p.asin ?? "",
     name: p.name ?? "",
     videoIndex: typeof p.video_index === "number" ? p.video_index : null,
     start: typeof p.start === "number" ? formatSeconds(p.start) : "",
@@ -86,9 +87,6 @@ function toRows(d: Detail): EditRow[] {
     clipError: p.clip_error,
     matches: [],
   }));
-  // Products that already had ASINs (typed at insert, in the order they appear in the video) but no footage window yet:
-  // when the agent found exactly as many products as there are ASINs, pair them by order - the ASIN comes from the
-  // list, the name and start/end from what the agent heard. Anything else is left for you to line up by hand.
   const unplaced = rows.filter((r) => r.videoIndex === null && !r.start && !r.end);
   const pool = d.candidates;
   if (unplaced.length > 0 && unplaced.length === rows.length && unplaced.length === pool.length) {
@@ -105,7 +103,7 @@ function toRows(d: Detail): EditRow[] {
     });
     return withSingleDefault(rows.sort((a, b) => (a.videoIndex ?? 99) - (b.videoIndex ?? 99) || (parseTimeToSeconds(a.start) ?? 0) - (parseTimeToSeconds(b.start) ?? 0)));
   }
-  const have = new Set(rows.map((r) => r.asin));
+  const have = new Set(rows.map((r) => r.asin).filter(Boolean));
   for (const c of d.candidates) {
     const matches = (c.matches ?? []).filter((m) => m && m.asin);
     const pick = typeof c.suggested === "number" ? matches[c.suggested] : undefined;
@@ -129,9 +127,9 @@ function toRows(d: Detail): EditRow[] {
 export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [rows, setRows] = useState<EditRow[]>([]);
-  const [dirty, setDirty] = useState(false);
+  const [, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"save" | "confirm" | "extract" | null>(null);
+  const [busy, setBusy] = useState<"save" | "confirm" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -149,7 +147,6 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not load this item.");
       setDetail(data as Detail);
-      // Never throw away what is being typed: rows are only rebuilt from the server while nothing is edited.
       if (!dirtyRef.current) setRows(toRows(data as Detail));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this item.");
@@ -161,7 +158,7 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
     void load();
   }, [load]);
 
-  const working = detail?.products_step === "extracting" || rows.some((r) => r.clip === "pending");
+  const working = rows.some((r) => r.clip === "pending");
   useEffect(() => {
     if (!working) return;
     const t = setInterval(() => void load(), 8000);
@@ -172,8 +169,6 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
     markDirty(true);
   };
-  // Neighbouring products in one video usually touch (the narration goes straight from one product to the next),
-  // so a shared cut point moves with both: change one product's end and the next product's start follows, and back.
   const patchTime = (key: string, field: "start" | "end", value: string) => {
     setRows((rs) => {
       const me = rs.find((r) => r.key === key);
@@ -280,22 +275,6 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
     }
   };
 
-  const extractAgain = async () => {
-    setBusy("extract");
-    setError(null);
-    try {
-      const res = await fetch(`/api/repurpose/${id}/products/extract`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not start the search.");
-      await load();
-      onChanged();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start the search.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
   if (!detail) {
     return (
       <div className="px-5 py-6 text-xs text-[var(--text-faint)] flex items-center gap-2">
@@ -305,10 +284,34 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
   }
 
   const noSound = detail.timing.length === 0 || detail.timing.every((t) => t.segments.length === 0);
+  const sites = detail.source_channel?.sites ?? [];
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-[var(--text)] truncate">{detail.title}</h1>
+      <div className="space-y-1.5">
+        <h1 className="text-lg font-semibold text-[var(--text)] truncate">{detail.title}</h1>
+        {sites.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 text-[var(--text-faint)]">
+              <Globe className="w-3.5 h-3.5" />
+              {detail.source_channel?.name ? `${detail.source_channel.name}:` : "Channel website:"}
+            </span>
+            {sites.map((site) => (
+              <a
+                key={site}
+                href={site}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--color-purple)] hover:bg-[var(--surface-raised)]"
+              >
+                <span className="truncate max-w-xs">{site}</span>
+                <ExternalLink className="w-3 h-3 flex-shrink-0" />
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start">
       {/* player (stays in view while you work through the products) */}
       <div className="space-y-2 lg:sticky lg:top-4">
@@ -354,15 +357,9 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
 
       {/* products */}
       <div className="space-y-4">
-      {detail.products_step === "extracting" && (
-        <p className="text-xs text-[var(--text-muted)] flex items-center gap-2">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Reading the transcript and searching the site for the products… they appear here when ready. You can also add them by hand below.
-        </p>
-      )}
-      {noSound && detail.products_step !== "extracting" && (
+      {noSound && (
         <p className="text-xs text-[var(--text-muted)]">No speech was found in these videos, so nothing could be read automatically - add each product by hand with its video and start/end time.</p>
       )}
-
 
         <p className="text-[11px] text-[var(--text-faint)]">Products that follow each other share one cut point - change one end or start and its neighbour moves with it.</p>
 
@@ -503,11 +500,6 @@ export function ProductEditor({ id, onChanged }: { id: string; onChanged: () => 
         {detail.products_step !== "confirmed" && (
           <button type="button" disabled={busy !== null} onClick={() => void submit("save")} className="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-raised)] disabled:opacity-50">
             {busy === "save" ? "Saving…" : "Save draft"}
-          </button>
-        )}
-        {(detail.status === "voice_timing_done" || detail.status === "handed_off") && detail.products_step !== "extracting" && (
-          <button type="button" disabled={busy !== null || dirty} onClick={() => void extractAgain()} title={dirty ? "Save your changes first" : undefined} className="ml-auto px-3 py-2 rounded-lg border border-[var(--border)] text-xs text-[var(--text-muted)] hover:bg-[var(--surface-raised)] disabled:opacity-50">
-            {busy === "extract" ? "Starting…" : "Find products again"}
           </button>
         )}
       </div>
