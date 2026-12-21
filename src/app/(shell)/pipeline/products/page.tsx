@@ -33,7 +33,7 @@ const READY_STATUSES = ["voice_timing_done", "handed_off"];
 function groupOf(i: ReviewItem): Tab {
   // A clip job still downloading / splitting / reading the voice is "in progress" until its products can be reviewed.
   if (i.kind === "clip_job" && !READY_STATUSES.includes(i.status)) return "working";
-  if (i.products_step === "final_review" || i.products_step === "review") return "final_review";
+  if (i.products_step === "final_review") return "final_review";
   if (i.products_step !== "confirmed") return "agent_review";
   const clipsOpen = i.products.some((p) => p.clip === "pending" || p.clip === "error");
   const shopOpen = i.shop_status === "awaiting_clips" || i.shop_status === "pending" || i.shop_status === "processed";
