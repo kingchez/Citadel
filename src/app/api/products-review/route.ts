@@ -17,7 +17,11 @@ export async function GET() {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     const items = (data ?? [])
-      .filter((r) => isClipJob(r.notes) || (r.channel === "Viral Shop" && (r.status === "voice_timing_done" || r.status === "handed_off")))
+      .filter(
+        (r) =>
+          r.products_step !== "skipped" &&
+          (isClipJob(r.notes) || (r.channel === "Viral Shop" && (r.status === "voice_timing_done" || r.status === "handed_off")))
+      )
       .slice(0, 60)
       .map((r) => {
         const video = (Array.isArray(r.video) ? r.video[0] : r.video) as { product_ids: ProductEntry[] | null; Products_Processing_Status: string | null } | null;
