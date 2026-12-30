@@ -19,7 +19,7 @@ const REPURPOSE_STATUS_OPTIONS = Object.entries(REPURPOSE_STATUS_LABELS).map(([v
 const CAN_ADD: RepurposeStatus[] = ["waiting_merge", "pending_download", "download_error", "pending_split", "split_error", "split_done", "voice_timing_error", "voice_timing_done"];
 // A video's link can be changed or removed only before voice timing starts - after that the timing would be wrong.
 const CAN_EDIT_SOURCES: RepurposeStatus[] = ["waiting_merge", "pending_download", "download_error", "pending_split", "split_error", "split_done"];
-const KIND_LABEL = { youtube: "YouTube", tiktok: "TikTok", direct: "Direct link" } as const;
+const KIND_LABEL = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", direct: "Direct link" } as const;
 const CHIP: Record<SourceState, string> = {
   done: "bg-[var(--color-green-soft)] text-[var(--color-green)] border-[var(--color-green)]/30",
   pending: "bg-[var(--surface)] text-[var(--text-faint)] border-[var(--border)]",
