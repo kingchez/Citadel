@@ -194,13 +194,15 @@ function RepurposeCard({
   const introStyleNote = readOption(item.video?.notes, "intro_style");
   const introSourceNote = readOption(item.video?.notes, "intro_clip_source");
   const introLabel =
-    item.intro_mode === "replace" && item.new_intro_start_seconds !== null
-      ? `New intro from ${formatSeconds(Number(item.new_intro_start_seconds))}`
-      : introStyleNote === "four_clips"
-        ? "4-clip grid intro"
-        : introSourceNote === "clip_from_video"
-          ? "Single intro (clip from video)"
-          : "Original intro";
+    item.intro_mode === "none"
+      ? "No intro"
+      : item.intro_mode === "replace" && item.new_intro_start_seconds !== null
+        ? `New intro from ${formatSeconds(Number(item.new_intro_start_seconds))}`
+        : introStyleNote === "four_clips"
+          ? "4-clip grid intro"
+          : introSourceNote === "clip_from_video"
+            ? "Single intro (clip from video)"
+            : "Original intro";
 
   const top = (
     <>
