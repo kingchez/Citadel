@@ -6,9 +6,9 @@ export type SourceState = "pending" | "done" | "error";
 export interface RepurposeSource {
   index: number;
   original_url: string;
-  /** Working link: the original for direct files, or the bucket copy once a YouTube/TikTok link was downloaded. */
+  /** Working link: the original for direct files, or the bucket copy once a YouTube/TikTok/Instagram link was downloaded. */
   url: string;
-  kind: "youtube" | "tiktok" | "direct";
+  kind: "youtube" | "tiktok" | "instagram" | "direct";
   download: SourceState;
   download_error: string | null;
   split: SourceState;
@@ -59,7 +59,7 @@ export interface RepurposeIntro {
   original_url: string;
   /** Working link: the original for direct files, or the bucket copy (repurpose/<id>/intro.mp4) once downloaded. */
   url: string;
-  kind: "youtube" | "tiktok" | "direct";
+  kind: "youtube" | "tiktok" | "instagram" | "direct";
   download: SourceState;
   download_error: string | null;
 }

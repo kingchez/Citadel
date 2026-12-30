@@ -16,7 +16,7 @@ export type RepurposeStatus =
   | "handed_off"
   | "cancelled";
 
-export type RepurposeIntroMode = "keep_original" | "replace";
+export type RepurposeIntroMode = "keep_original" | "replace" | "none";
 
 /** Channels the Add Video page can insert for. Deliberately just Viral Shop
  * for now - enforced again server-side in /api/pipeline/insert. */
@@ -36,13 +36,13 @@ export interface RepurposeRow {
   sources: RepurposeSource[];
   intro_mode: RepurposeIntroMode;
   new_intro_url: string | null;
-  /** json: the replacement intro's link + download state (null when intro_mode is keep_original). */
+  /** json: the replacement intro's link + download state (null when intro_mode is keep_original or none). */
   new_intro_original_url: RepurposeIntro | null;
   new_intro_start_seconds: number | null;
   notes: unknown;
   /** Product step (Citadel Products page): null = not started, extracting = agent reading the transcript,
-   * review = waiting for King to confirm, confirmed = products + footage windows locked in. */
-  products_step?: "extracting" | "review" | "confirmed" | null;
+   * review = waiting for King to confirm, confirmed = products + footage windows locked in, skipped = bypassed. */
+  products_step?: "extracting" | "review" | "confirmed" | "agent_review" | "final_review" | "skipped" | null;
   voice_timing: unknown;
   error_details: string | null;
   video_id: string | null;
