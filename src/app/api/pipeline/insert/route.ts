@@ -233,9 +233,21 @@ export async function POST(request: NextRequest) {
         }
         if (hasProducts && created?.video_id) {
           lastProductsResult = await addProductsToVideo(created.video_id, productsRaw);
-          if (skipProductClips && !lane.isMainClip) {
-            const { data: vRow } = await supabase.from("videos").select("product_ids").eq("id", created.video_id).maybeSingle();
-            if (Array.isArray(vRow?.product_ids)) {
+          if (skipProductClips) {
+            const { data: vRow } = await supabase
+              .from("videos")
+              .select("product_ids, Products_Processing_Status")
+              .eq("id", created.video_id)
+              .maybeSingle();
+            if (lane.isMainClip) {
+              // Hold the shop pass until RP Upload Main Clip to R2 finishes for new ASINs.
+              if (vRow?.Products_Processing_Status === "pending") {
+                await supabase
+                  .from("videos")
+                  .update({ Products_Processing_Status: "awaiting_clips" })
+                  .eq("id", created.video_id);
+              }
+            } else if (Array.isArray(vRow?.product_ids)) {
               const updatedProducts = vRow.product_ids.map((p: Record<string, unknown>) =>
                 p.clip === "exists" ? p : { ...p, clip: "none" }
               );
